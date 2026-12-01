@@ -1,22 +1,25 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>مباشر سبورت - بث المباريات</title>
+    <!-- مكتبة تشغيل البث المباشر m3u8 -->
+    <script src="https://jsdelivr.net"></script>
     <style>
         body { font-family: Tahoma, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 0; }
         header { background-color: #1e293b; padding: 15px; text-align: center; border-bottom: 3px solid #22c55e; }
         header h1 { margin: 0; font-size: 22px; color: #22c55e; }
         .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
         .player-box { background: #000; border-radius: 10px; overflow: hidden; margin-bottom: 25px; border: 1px solid #334155; }
-        video { width: 100%; height: auto; display: block; }
-        .player-title { padding: 12px; background: #1e293b; font-weight: bold; font-size: 16px; }
+        video { width: 100%; aspect-ratio: 16/9; display: block; background: #000; }
+        .player-title { padding: 12px; background: #1e293b; font-weight: bold; font-size: 16px; color: #22c55e; }
         .matches-title { font-size: 18px; margin-bottom: 12px; border-right: 4px solid #22c55e; padding-right: 10px; }
-        .match-card { background: #1e293b; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border: 1px solid #334155; }
-        .match-card:hover { border-color: #22c55e; }
+        .match-card { background: #1e293b; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border: 1px solid #334155; transition: 0.2s; }
+        .match-card:hover { border-color: #22c55e; background: #263349; }
         .team { font-weight: bold; font-size: 15px; width: 35%; text-align: center; }
-        .status { background: #dc2626; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .status { background: #dc2626; color: white; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
         .status.upcoming { background: #475569; }
     </style>
 </head>
@@ -29,33 +32,68 @@
 <div class="container">
     <!-- مشغل البث -->
     <div class="player-box">
-        <video id="videoPlayer" controls poster="https://placeholder.com">
-            <source src="" type="application/x-mpegURL">
-            متصفحك لا يدعم تشغيل الفيديو.
-        </video>
-        <div class="player-title" id="currentMatch">البث المباشر: اختر مباراة من الجدول بالأسفل</div>
+        <video id="videoPlayer" controls playsinline></video>
+        <div class="player-title" id="currentMatch">اختر مباراة من الجدول بالأسفل لبدء المشاهدة</div>
     </div>
 
     <!-- جدول المباريات -->
     <div class="matches-title">مباريات اليوم</div>
-
-    <div class="match-card" onclick="playMatch('مباراة الفريق أ ضد الفريق ب')">
-        <div class="team">الفريق أ</div>
-        <div class="status">مباشر الآن</div>
-        <div class="team">الفريق ب</div>
-    </div>
-
-    <div class="match-card" onclick="playMatch('مباراة الفريق ج ضد الفريق د')">
-        <div class="team">الفريق ج</div>
-        <div class="status upcoming">21:00</div>
-        <div class="team">الفريق د</div>
-    </div>
+    <div id="matchesList"></div>
 </div>
 
 <script>
-    function playMatch(matchName) {
-        document.getElementById('currentMatch').innerText = 'تشاهد الآن: ' + matchName;
+    // ==========================================
+    // هنا يمكنك تعديل المباريات وروابط البث بسهولة
+    // ==========================================
+    const matches = [
+        {
+            team1: "الأهلي",
+            team2: "الزمالك",
+            time: "مباشر الآن",
+            isLive: true,
+            // ضع رابط البث المباشر هنا (مثال تجريبي يعمل الآن)
+            streamUrl: "https://mux.dev"
+        },
+        {
+            team1: "ريال مدريد",
+            team2: "برشلونة",
+            time: "22:00",
+            isLive: false,
+            streamUrl: "https://mux.dev"
+        }
+    ];
+
+    const listContainer = document.getElementById('matchesList');
+    const video = document.getElementById('videoPlayer');
+    const titleBox = document.getElementById('currentMatch');
+
+    // عرض المباريات تلقائياً
+    matches.forEach(match => {
+        const card = document.createElement('div');
+        card.className = 'match-card';
+        card.innerHTML = `
+            <div class="team">${match.team1}</div>
+            <div class="status ${match.isLive ? '' : 'upcoming'}">${match.time}</div>
+            <div class="team">${match.team2}</div>
+        `;
+        card.onclick = () => startStream(match);
+        listContainer.appendChild(card);
+    });
+
+    // دالة تشغيل البث
+    function startStream(match) {
+        titleBox.innerText = `تشاهد الآن: ${match.team1} ضد ${match.team2}`;
         window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (Hls.isSupported()) {
+            const hls = new Hls();
+            hls.loadSource(match.streamUrl);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = match.streamUrl;
+            video.play();
+        }
     }
 </script>
 
